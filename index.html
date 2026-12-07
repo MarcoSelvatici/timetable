@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+  <title>Zurich Timetable</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --bg-subtle: #f4f5f7;
+      --bg-elevated: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --accent: #0055a4;
+      --delay: #dc2626;
+      --on-time: #16a34a;
+      --tram-bg: #0055a4;
+      --bus-bg: #0284c7;
+      --train-bg: #dc2626;
+      --boat-bg: #0f766e;
+      --other-bg: #4b5563;
+      --shadow: 0 -4px 18px rgba(0, 0, 0, 0.08);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f172a;
+        --bg-subtle: #1e293b;
+        --bg-elevated: #1e293b;
+        --text: #f8fafc;
+        --muted: #94a3b8;
+        --border: #334155;
+        --accent: #38bdf8;
+        --delay: #f87171;
+        --on-time: #4ade80;
+        --shadow: 0 -4px 20px rgba(0, 0, 0, 0.45);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+      padding-top: env(safe-area-inset-top);
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
+    }
+
+    .app {
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 16px 16px calc(88px + env(safe-area-inset-bottom));
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    .meta {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    button {
+      background: var(--bg-subtle);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      touch-action: manipulation;
+      flex-shrink: 0;
+    }
+
+    button:active {
+      opacity: 0.7;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+
+    .filter-tag {
+      display: inline-block;
+      margin-top: 8px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .status {
+      padding: 28px 12px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .status.error {
+      color: var(--delay);
+    }
+
+    .departures {
+      list-style: none;
+      margin-top: 4px;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 56px 1fr auto;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 2px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 48px;
+      padding: 4px 6px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: #ffffff;
+      background: var(--other-bg);
+      text-align: center;
+    }
+
+    .badge.tram { background: var(--tram-bg); }
+    .badge.bus { background: var(--bus-bg); }
+    .badge.train { background: var(--train-bg); }
+    .badge.boat { background: var(--boat-bg); }
+
+    .dest-wrap {
+      min-width: 0;
+    }
+
+    .dest {
+      font-size: 0.98rem;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .time-col {
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .countdown {
+      font-size: 1.05rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .countdown.now {
+      color: var(--on-time);
+    }
+
+    .clock {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .delay {
+      color: var(--delay);
+      font-weight: 600;
+      margin-left: 4px;
+    }
+
+    /* Fixed bottom search bar + upward autocomplete dropdown */
+    .search-dock {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: var(--bg);
+      border-top: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+      z-index: 100;
+    }
+
+    .search-dock-inner {
+      position: relative;
+      max-width: 568px;
+      margin: 0 auto;
+    }
+
+    .search-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 11px 36px 11px 14px;
+      font-size: 1rem; /* >= 16px prevents iOS Safari auto-zoom */
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg-subtle);
+      color: var(--text);
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--accent);
+      background: var(--bg);
+    }
+
+    .clear-btn {
+      position: absolute;
+      right: 6px;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 1.15rem;
+      line-height: 1;
+      padding: 6px 8px;
+      border-radius: 6px;
+      display: none;
+    }
+
+    .clear-btn.visible {
+      display: block;
+    }
+
+    .autocomplete {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: calc(100% + 8px);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: var(--shadow);
+      list-style: none;
+      max-height: 50vh;
+      overflow-y: auto;
+      display: none;
+    }
+
+    .autocomplete.open {
+      display: block;
+    }
+
+    .autocomplete li + li {
+      border-top: 1px solid var(--border);
+    }
+
+    .ac-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 12px 14px;
+      text-decoration: none;
+      color: var(--text);
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+
+    .ac-item:hover,
+    .ac-item.active {
+      background: var(--bg-subtle);
+    }
+
+    .ac-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .ac-kind {
+      font-size: 0.75rem;
+      color: var(--muted);
+      text-transform: capitalize;
+      flex-shrink: 0;
+    }
+
+    .ac-empty {
+      padding: 12px 14px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div>
+        <h1 id="stop-name">Zurich Timetable</h1>
+        <div class="meta" id="meta">Search for a stop below</div>
+      </div>
+      <button id="refresh-btn" type="button" title="Refresh departures" disabled>Refresh</button>
+    </header>
+
+    <div id="filter-info" class="filter-tag"></div>
+    <div id="status" class="status"></div>
+    <ul id="departures" class="departures"></ul>
+  </main>
+
+  <div class="search-dock" role="search">
+    <div class="search-dock-inner">
+      <ul id="autocomplete" class="autocomplete" role="listbox" aria-label="Matching stops"></ul>
+      <div class="search-input-wrap">
+        <input
+          id="search-input"
+          class="search-input"
+          type="text"
+          inputmode="search"
+          placeholder="Search Zurich stop (e.g. Paradeplatz, HB)…"
+          autocomplete="off"
+          autocorrect="off"
+          spellcheck="false"
+          aria-autocomplete="list"
+          aria-controls="autocomplete"
+          aria-expanded="false"
+        />
+        <button id="clear-btn" class="clear-btn" type="button" aria-label="Clear search">&times;</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = "https://transport.opendata.ch/v1";
+    const REFRESH_INTERVAL_MS = 60_000;
+    const MIN_AUTO_REFRESH_GAP_MS = 30_000;
+    const AUTOCOMPLETE_DEBOUNCE_MS = 220;
+
+    const stopNameEl = document.getElementById("stop-name");
+    const metaEl = document.getElementById("meta");
+    const statusEl = document.getElementById("status");
+    const listEl = document.getElementById("departures");
+    const filterInfoEl = document.getElementById("filter-info");
+    const refreshBtn = document.getElementById("refresh-btn");
+    const searchInput = document.getElementById("search-input");
+    const clearBtn = document.getElementById("clear-btn");
+    const autocompleteEl = document.getElementById("autocomplete");
+
+    let state = readUrlState();
+    let lastFetchTime = 0;
+    let refreshTimer = null;
+    let debounceTimer = null;
+    let acAbortController = null;
+    let acItems = [];
+    let acActiveIndex = -1;
+
+    function readUrlState() {
+      const params = new URLSearchParams(window.location.search);
+      return {
+        stationId: params.get("id") || "",
+        stationName: params.get("stop") || params.get("station") || "",
+        limit: Math.min(Math.max(parseInt(params.get("limit") || "15", 10) || 15, 1), 40),
+        lineFilter: (params.get("line") || "")
+          .split(",")
+          .map((s) => s.trim().toUpperCase())
+          .filter(Boolean),
+      };
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "").replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;",
+      }[c]));
+    }
+
+    function formatLine(entry) {
+      const cat = (entry.category || "").trim().toUpperCase();
+      const num = (entry.number || "").trim();
+
+      if (cat === "T" || cat === "NFT") {
+        return { label: num || "T", kind: "tram", kindLabel: "Tram" };
+      }
+      if (cat === "B" || cat === "NFB" || cat === "NFO" || cat === "TRO") {
+        return { label: num || "B", kind: "bus", kindLabel: "Bus" };
+      }
+      if (cat === "BAT" || cat === "SHP") {
+        return { label: num ? `B${num}` : "Boat", kind: "boat", kindLabel: "Boat" };
+      }
+      if (["S", "SN", "R", "RE", "IR", "IC", "EC", "ICE", "TGV", "PE", "EXT"].includes(cat)) {
+        return { label: `${cat}${num}`, kind: "train", kindLabel: "Train" };
+      }
+      return { label: num ? `${cat}${num}` : cat || "?", kind: "other", kindLabel: cat };
+    }
+
+    function parseIsoDate(isoString) {
+      if (!isoString) return null;
+      const normalized = isoString.replace(/([+-]\d{2})(\d{2})$/, "$1:$2");
+      const date = new Date(normalized);
+      return Number.isNaN(date.getTime()) ? null : date;
+    }
+
+    function formatClock(isoString) {
+      const date = parseIsoDate(isoString);
+      if (!date) return "";
+      return date.toLocaleTimeString("de-CH", { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function formatCountdown(targetDate, nowMs) {
+      if (!targetDate) return { text: "—", isNow: false };
+      const diffMin = Math.round((targetDate.getTime() - nowMs) / 60_000);
+      if (diffMin <= 0) return { text: "now", isNow: true };
+      if (diffMin < 60) return { text: `${diffMin}'`, isNow: false };
+      const hrs = Math.floor(diffMin / 60);
+      const mins = diffMin % 60;
+      return { text: `${hrs}h ${mins}m`, isNow: false };
+    }
+
+    function ensureAutoRefresh() {
+      if (refreshTimer) clearInterval(refreshTimer);
+      if (state.stationId || state.stationName) {
+        refreshTimer = setInterval(() => {
+          if (!document.hidden) loadTimetable();
+        }, REFRESH_INTERVAL_MS);
+      }
+    }
+
+    async function loadTimetable({ clearList = false } = {}) {
+      if (!state.stationId && !state.stationName) {
+        stopNameEl.textContent = "Zurich Timetable";
+        document.title = "Zurich Timetable";
+        metaEl.textContent = "Search for a stop below";
+        filterInfoEl.textContent = "";
+        listEl.innerHTML = "";
+        statusEl.className = "status";
+        statusEl.textContent = "Type a stop name in the search bar at the bottom to get started.";
+        refreshBtn.disabled = true;
+        return;
+      }
+
+      refreshBtn.disabled = true;
+      if (clearList || !listEl.children.length) {
+        listEl.innerHTML = "";
+        statusEl.className = "status";
+        statusEl.textContent = "Loading departures…";
+      }
+
+      const query = new URLSearchParams();
+      if (state.stationId) {
+        query.set("id", state.stationId);
+      } else {
+        query.set("station", state.stationName);
+      }
+      query.set("limit", String(state.lineFilter.length ? Math.min(state.limit * 3, 40) : state.limit));
+
+      try {
+        const res = await fetch(`${API_BASE}/stationboard?${query.toString()}`);
+        if (!res.ok) throw new Error(`API returned HTTP ${res.status}`);
+        const data = await res.json();
+        lastFetchTime = Date.now();
+
+        if (!data.station || !data.station.name) {
+          throw new Error("Stop not found. Try searching below.");
+        }
+
+        const resolvedName = data.station.name;
+        stopNameEl.textContent = resolvedName;
+        document.title = resolvedName;
+        metaEl.textContent = `Updated ${new Date(lastFetchTime).toLocaleTimeString("de-CH", {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+        })}`;
+
+        let departures = Array.isArray(data.stationboard) ? data.stationboard : [];
+
+        if (state.lineFilter.length) {
+          filterInfoEl.textContent = `Filtered lines: ${state.lineFilter.join(", ")}`;
+          departures = departures
+            .filter((entry) => {
+              const { label } = formatLine(entry);
+              const num = (entry.number || "").trim().toUpperCase();
+              return state.lineFilter.includes(label.toUpperCase()) || state.lineFilter.includes(num);
+            })
+            .slice(0, state.limit);
+        } else {
+          filterInfoEl.textContent = "";
+        }
+
+        if (!departures.length) {
+          listEl.innerHTML = "";
+          statusEl.className = "status";
+          statusEl.textContent = "No upcoming departures found.";
+          return;
+        }
+
+        const nowMs = Date.now();
+        statusEl.textContent = "";
+        listEl.innerHTML = departures
+          .map((entry) => {
+            const line = formatLine(entry);
+            const stop = entry.stop || {};
+            const scheduledIso = stop.departure;
+            const liveIso = (stop.prognosis && stop.prognosis.departure) || scheduledIso;
+            const liveDate = parseIsoDate(liveIso);
+            const countdown = formatCountdown(liveDate, nowMs);
+            const delay = typeof stop.delay === "number" && stop.delay > 0 ? stop.delay : 0;
+            const platform = (stop.prognosis && stop.prognosis.platform) || stop.platform;
+
+            const subParts = [line.kindLabel];
+            if (platform) subParts.push(`Pl. ${platform}`);
+
+            return `
+              <li class="row">
+                <span class="badge ${line.kind}">${escapeHtml(line.label)}</span>
+                <div class="dest-wrap">
+                  <div class="dest">${escapeHtml(entry.to)}</div>
+                  <div class="sub">${escapeHtml(subParts.join(" · "))}</div>
+                </div>
+                <div class="time-col">
+                  <div class="countdown ${countdown.isNow ? "now" : ""}">${escapeHtml(countdown.text)}</div>
+                  <div class="clock">
+                    ${escapeHtml(formatClock(scheduledIso))}${delay ? `<span class="delay">+${delay}'</span>` : ""}
+                  </div>
+                </div>
+              </li>
+            `;
+          })
+          .join("");
+      } catch (err) {
+        statusEl.className = "status error";
+        statusEl.textContent = `Could not load timetable: ${err.message}`;
+      } finally {
+        refreshBtn.disabled = false;
+      }
+    }
+
+    /* --- Bottom Zurich Autocomplete --- */
+
+    function isZurichStop(station) {
+      const name = (station.name || "").toLowerCase();
+      if (name.startsWith("zürich") || name.startsWith("zurich")) return true;
+      const c = station.coordinate;
+      if (c && typeof c.x === "number" && typeof c.y === "number") {
+        return c.x >= 47.32 && c.x <= 47.44 && c.y >= 8.44 && c.y <= 8.63;
+      }
+      return false;
+    }
+
+    function normalizeText(str) {
+      return str
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+    }
+
+    function matchesQueryTokens(stationName, queryText) {
+      const normName = normalizeText(stationName);
+      const tokens = normalizeText(queryText).split(/\s+/).filter(Boolean);
+      return tokens.some((t) => normName.includes(t));
+    }
+
+    function buildStopUrl(station) {
+      const url = new URL(window.location.href);
+      url.search = new URLSearchParams({ id: station.id, stop: station.name }).toString();
+      return url.toString();
+    }
+
+    function closeAutocomplete() {
+      autocompleteEl.classList.remove("open");
+      autocompleteEl.innerHTML = "";
+      searchInput.setAttribute("aria-expanded", "false");
+      acItems = [];
+      acActiveIndex = -1;
+    }
+
+    function renderAutocomplete(stations, message = "") {
+      if (message) {
+        acItems = [];
+        acActiveIndex = -1;
+        autocompleteEl.innerHTML = `<li class="ac-empty">${escapeHtml(message)}</li>`;
+        autocompleteEl.classList.add("open");
+        searchInput.setAttribute("aria-expanded", "true");
+        return;
+      }
+
+      if (!stations.length) {
+        renderAutocomplete([], "No matching stops found.");
+        return;
+      }
+
+      acItems = stations;
+      acActiveIndex = -1;
+      autocompleteEl.innerHTML = stations
+        .map((s, idx) => {
+          const href = buildStopUrl(s);
+          const iconLabel = s.icon ? escapeHtml(s.icon) : "";
+          return `
+            <li role="option" aria-selected="false">
+              <a class="ac-item" data-index="${idx}" href="${escapeHtml(href)}">
+                <span class="ac-name">${escapeHtml(s.name)}</span>
+                ${iconLabel ? `<span class="ac-kind">${iconLabel}</span>` : ""}
+              </a>
+            </li>
+          `;
+        })
+        .join("");
+
+      autocompleteEl.classList.add("open");
+      searchInput.setAttribute("aria-expanded", "true");
+    }
+
+    function selectStation(station) {
+      const nextUrl = buildStopUrl(station);
+      try {
+        window.history.pushState({}, "", nextUrl);
+      } catch {
+        window.location.href = nextUrl;
+        return;
+      }
+      state = readUrlState();
+      searchInput.value = "";
+      clearBtn.classList.remove("visible");
+      searchInput.blur();
+      closeAutocomplete();
+      ensureAutoRefresh();
+      loadTimetable({ clearList: true });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    async function fetchAutocomplete(queryText) {
+      if (acAbortController) acAbortController.abort();
+      acAbortController = new AbortController();
+      const { signal } = acAbortController;
+
+      const norm = normalizeText(queryText);
+      const hasZurich = norm.includes("zurich");
+
+      const fetchStations = async (q) => {
+        const res = await fetch(
+          `${API_BASE}/locations?type=station&query=${encodeURIComponent(q)}`,
+          { signal }
+        );
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        return (data.stations || []).filter((s) => s.id && s.name);
+      };
+
+      try {
+        let combined = [];
+        if (hasZurich) {
+          combined = await fetchStations(queryText);
+        } else {
+          const [zhResults, rawResults] = await Promise.all([
+            fetchStations(`Zürich ${queryText}`),
+            fetchStations(queryText),
+          ]);
+          const seen = new Set();
+          const pushUnique = (list, requireTokenMatch) => {
+            for (const s of list) {
+              if (seen.has(s.id)) continue;
+              if (requireTokenMatch && !matchesQueryTokens(s.name, queryText)) continue;
+              seen.add(s.id);
+              combined.push(s);
+            }
+          };
+          // Prioritize Zurich-biased results that actually match what the user typed
+          pushUnique(zhResults, true);
+          pushUnique(rawResults, false);
+        }
+
+        // Keep Zurich stops at the top while still allowing nearby towns
+        combined.sort((a, b) => Number(isZurichStop(b)) - Number(isZurichStop(a)));
+        renderAutocomplete(combined.slice(0, 7));
+      } catch (err) {
+        if (err.name === "AbortError") return;
+        renderAutocomplete([], "Could not search stops.");
+      }
+    }
+
+    function updateActiveOption(nextIndex) {
+      const links = autocompleteEl.querySelectorAll(".ac-item");
+      if (!links.length) return;
+      acActiveIndex = (nextIndex + links.length) % links.length;
+      links.forEach((el, i) => {
+        const isActive = i === acActiveIndex;
+        el.classList.toggle("active", isActive);
+        el.parentElement.setAttribute("aria-selected", String(isActive));
+        if (isActive) el.scrollIntoView({ block: "nearest" });
+      });
+    }
+
+    searchInput.addEventListener("input", () => {
+      const q = searchInput.value.trim();
+      clearBtn.classList.toggle("visible", q.length > 0);
+      clearTimeout(debounceTimer);
+
+      if (q.length < 2) {
+        if (acAbortController) acAbortController.abort();
+        closeAutocomplete();
+        return;
+      }
+
+      debounceTimer = setTimeout(() => fetchAutocomplete(q), AUTOCOMPLETE_DEBOUNCE_MS);
+    });
+
+    searchInput.addEventListener("keydown", (e) => {
+      if (!autocompleteEl.classList.contains("open") || !acItems.length) return;
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        updateActiveOption(acActiveIndex + 1);
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        updateActiveOption(acActiveIndex - 1);
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        const chosen = acItems[acActiveIndex >= 0 ? acActiveIndex : 0];
+        if (chosen) selectStation(chosen);
+      } else if (e.key === "Escape") {
+        closeAutocomplete();
+        searchInput.blur();
+      }
+    });
+
+    autocompleteEl.addEventListener("click", (e) => {
+      const link = e.target.closest(".ac-item");
+      if (!link) return;
+      e.preventDefault();
+      const idx = parseInt(link.dataset.index, 10);
+      if (!Number.isNaN(idx) && acItems[idx]) {
+        selectStation(acItems[idx]);
+      }
+    });
+
+    clearBtn.addEventListener("click", () => {
+      searchInput.value = "";
+      clearBtn.classList.remove("visible");
+      closeAutocomplete();
+      searchInput.focus();
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".search-dock")) {
+        closeAutocomplete();
+      }
+    });
+
+    refreshBtn.addEventListener("click", () => loadTimetable());
+
+    window.addEventListener("popstate", () => {
+      state = readUrlState();
+      ensureAutoRefresh();
+      loadTimetable({ clearList: true });
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && (state.stationId || state.stationName)) {
+        if (Date.now() - lastFetchTime >= MIN_AUTO_REFRESH_GAP_MS) {
+          loadTimetable();
+        }
+      }
+    });
+
+    ensureAutoRefresh();
+    loadTimetable();
+  </script>
+</body>
+</html>
