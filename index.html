@@ -20,11 +20,13 @@
       --delay: #dc2626;
       --on-time: #16a34a;
       --tram-bg: #0055a4;
-      --bus-bg: #0284c7;
+      --bus-bg: #ffffff;
+      --bus-text: #111827;
+      --bus-border: #cbd5e1;
       --train-bg: #dc2626;
       --boat-bg: #0f766e;
       --other-bg: #4b5563;
-      --shadow: 0 -4px 18px rgba(0, 0, 0, 0.08);
+      --dropdown-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
     }
 
     @media (prefers-color-scheme: dark) {
@@ -38,7 +40,8 @@
         --accent: #38bdf8;
         --delay: #f87171;
         --on-time: #4ade80;
-        --shadow: 0 -4px 20px rgba(0, 0, 0, 0.45);
+        --bus-border: #475569;
+        --dropdown-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
       }
     }
 
@@ -54,15 +57,130 @@
       color: var(--text);
       line-height: 1.4;
       -webkit-font-smoothing: antialiased;
-      padding-top: env(safe-area-inset-top);
       padding-left: env(safe-area-inset-left);
       padding-right: env(safe-area-inset-right);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    /* Sticky top search bar + downward autocomplete dropdown */
+    .search-dock {
+      position: sticky;
+      top: 0;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
+      z-index: 100;
+    }
+
+    .search-dock-inner {
+      position: relative;
+      max-width: 568px;
+      margin: 0 auto;
+    }
+
+    .search-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 10px 36px 10px 14px;
+      font-size: 1rem; /* >= 16px prevents iOS Safari auto-zoom */
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg-subtle);
+      color: var(--text);
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--accent);
+      background: var(--bg);
+    }
+
+    .clear-btn {
+      position: absolute;
+      right: 6px;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 1.15rem;
+      line-height: 1;
+      padding: 6px 8px;
+      border-radius: 6px;
+      display: none;
+    }
+
+    .clear-btn.visible {
+      display: block;
+    }
+
+    .autocomplete {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(100% + 6px);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: var(--dropdown-shadow);
+      list-style: none;
+      max-height: 55vh;
+      overflow-y: auto;
+      display: none;
+    }
+
+    .autocomplete.open {
+      display: block;
+    }
+
+    .autocomplete li + li {
+      border-top: 1px solid var(--border);
+    }
+
+    .ac-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 12px 14px;
+      text-decoration: none;
+      color: var(--text);
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+
+    .ac-item:hover,
+    .ac-item.active {
+      background: var(--bg-subtle);
+    }
+
+    .ac-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .ac-kind {
+      font-size: 0.75rem;
+      color: var(--muted);
+      text-transform: capitalize;
+      flex-shrink: 0;
+    }
+
+    .ac-empty {
+      padding: 12px 14px;
+      font-size: 0.88rem;
+      color: var(--muted);
     }
 
     .app {
       max-width: 600px;
       margin: 0 auto;
-      padding: 16px 16px calc(88px + env(safe-area-inset-bottom));
+      padding: 14px 16px 24px;
     }
 
     header {
@@ -155,7 +273,11 @@
     }
 
     .badge.tram { background: var(--tram-bg); }
-    .badge.bus { background: var(--bus-bg); }
+    .badge.bus {
+      background: var(--bus-bg);
+      color: var(--bus-text);
+      border: 1px solid var(--bus-border);
+    }
     .badge.train { background: var(--train-bg); }
     .badge.boat { background: var(--boat-bg); }
 
@@ -202,144 +324,11 @@
       font-weight: 600;
       margin-left: 4px;
     }
-
-    /* Fixed bottom search bar + upward autocomplete dropdown */
-    .search-dock {
-      position: fixed;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background: var(--bg);
-      border-top: 1px solid var(--border);
-      box-shadow: var(--shadow);
-      padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
-      z-index: 100;
-    }
-
-    .search-dock-inner {
-      position: relative;
-      max-width: 568px;
-      margin: 0 auto;
-    }
-
-    .search-input-wrap {
-      position: relative;
-      display: flex;
-      align-items: center;
-    }
-
-    .search-input {
-      width: 100%;
-      padding: 11px 36px 11px 14px;
-      font-size: 1rem; /* >= 16px prevents iOS Safari auto-zoom */
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      background: var(--bg-subtle);
-      color: var(--text);
-      outline: none;
-    }
-
-    .search-input:focus {
-      border-color: var(--accent);
-      background: var(--bg);
-    }
-
-    .clear-btn {
-      position: absolute;
-      right: 6px;
-      background: transparent;
-      border: none;
-      color: var(--muted);
-      font-size: 1.15rem;
-      line-height: 1;
-      padding: 6px 8px;
-      border-radius: 6px;
-      display: none;
-    }
-
-    .clear-btn.visible {
-      display: block;
-    }
-
-    .autocomplete {
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: calc(100% + 8px);
-      background: var(--bg-elevated);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      box-shadow: var(--shadow);
-      list-style: none;
-      max-height: 50vh;
-      overflow-y: auto;
-      display: none;
-    }
-
-    .autocomplete.open {
-      display: block;
-    }
-
-    .autocomplete li + li {
-      border-top: 1px solid var(--border);
-    }
-
-    .ac-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      width: 100%;
-      padding: 12px 14px;
-      text-decoration: none;
-      color: var(--text);
-      font-size: 0.95rem;
-      cursor: pointer;
-    }
-
-    .ac-item:hover,
-    .ac-item.active {
-      background: var(--bg-subtle);
-    }
-
-    .ac-name {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .ac-kind {
-      font-size: 0.75rem;
-      color: var(--muted);
-      text-transform: capitalize;
-      flex-shrink: 0;
-    }
-
-    .ac-empty {
-      padding: 12px 14px;
-      font-size: 0.88rem;
-      color: var(--muted);
-    }
   </style>
 </head>
 <body>
-  <main class="app">
-    <header>
-      <div>
-        <h1 id="stop-name">Zurich Timetable</h1>
-        <div class="meta" id="meta">Search for a stop below</div>
-      </div>
-      <button id="refresh-btn" type="button" title="Refresh departures" disabled>Refresh</button>
-    </header>
-
-    <div id="filter-info" class="filter-tag"></div>
-    <div id="status" class="status"></div>
-    <ul id="departures" class="departures"></ul>
-  </main>
-
   <div class="search-dock" role="search">
     <div class="search-dock-inner">
-      <ul id="autocomplete" class="autocomplete" role="listbox" aria-label="Matching stops"></ul>
       <div class="search-input-wrap">
         <input
           id="search-input"
@@ -356,14 +345,65 @@
         />
         <button id="clear-btn" class="clear-btn" type="button" aria-label="Clear search">&times;</button>
       </div>
+      <ul id="autocomplete" class="autocomplete" role="listbox" aria-label="Matching stops"></ul>
     </div>
   </div>
+
+  <main class="app">
+    <header>
+      <div>
+        <h1 id="stop-name">Zurich Timetable</h1>
+        <div class="meta" id="meta">Search for a stop above</div>
+      </div>
+      <button id="refresh-btn" type="button" title="Refresh departures" disabled>Refresh</button>
+    </header>
+
+    <div id="filter-info" class="filter-tag"></div>
+    <div id="status" class="status"></div>
+    <ul id="departures" class="departures"></ul>
+  </main>
 
   <script>
     const API_BASE = "https://transport.opendata.ch/v1";
     const REFRESH_INTERVAL_MS = 60_000;
     const MIN_AUTO_REFRESH_GAP_MS = 30_000;
     const AUTOCOMPLETE_DEBOUNCE_MS = 220;
+
+    // Official VBZ / ZVV line colors: [background, text, optional border]
+    const VBZ_TRAM_COLORS = {
+      "2":  ["#e20a16", "#ffffff"],
+      "3":  ["#00892f", "#ffffff"],
+      "4":  ["#11296f", "#ffffff"],
+      "5":  ["#734522", "#ffffff"],
+      "6":  ["#ca7d3c", "#ffffff"],
+      "7":  ["#000000", "#ffffff", "rgba(255,255,255,0.22)"],
+      "8":  ["#a8b51f", "#000000"],
+      "9":  ["#11296f", "#ffffff"],
+      "10": ["#e12472", "#ffffff"],
+      "11": ["#00892f", "#ffffff"],
+      "12": ["#92d6e3", "#000000"],
+      "13": ["#ffc100", "#000000"],
+      "14": ["#008dc5", "#ffffff"],
+      "15": ["#e20a16", "#ffffff"],
+      "17": ["#8e224d", "#ffffff"],
+      "20": ["#8e224d", "#ffffff"],
+      "50": ["#221f21", "#ffffff", "rgba(255,255,255,0.22)"],
+      "51": ["#221f21", "#ffffff", "rgba(255,255,255,0.22)"],
+    };
+
+    const VBZ_BUS_COLORS = {
+      "31":  ["#a5a2c6", "#ffffff"],
+      "32":  ["#ccb2d1", "#000000"],
+      "33":  ["#dad69c", "#000000"],
+      "46":  ["#c1d59f", "#000000"],
+      "61":  ["#a9a39b", "#000000"],
+      "62":  ["#cac0b6", "#000000"],
+      "72":  ["#c6a693", "#000000"],
+      "80":  ["#cbcfb3", "#000000"],
+      "701": ["#008dc5", "#ffffff"],
+      "703": ["#ffc100", "#000000"],
+      "704": ["#8e224d", "#ffffff"],
+    };
 
     const stopNameEl = document.getElementById("stop-name");
     const metaEl = document.getElementById("meta");
@@ -406,6 +446,23 @@
       }[c]));
     }
 
+    function getBadgeStyle(kind, label) {
+      let palette = null;
+      if (kind === "tram") {
+        palette = VBZ_TRAM_COLORS[label];
+      } else if (kind === "bus") {
+        if (/^N\d+/i.test(label)) {
+          palette = ["#111827", "#facc15", "rgba(250,204,21,0.35)"];
+        } else {
+          palette = VBZ_BUS_COLORS[label];
+        }
+      }
+      if (!palette) return "";
+      const [bg, fg, border] = palette;
+      const borderRule = border ? `border:1px solid ${border};` : "border:none;";
+      return `background:${bg};color:${fg};${borderRule}`;
+    }
+
     function formatLine(entry) {
       const cat = (entry.category || "").trim().toUpperCase();
       const num = (entry.number || "").trim();
@@ -423,6 +480,21 @@
         return { label: `${cat}${num}`, kind: "train", kindLabel: "Train" };
       }
       return { label: num ? `${cat}${num}` : cat || "?", kind: "other", kindLabel: cat };
+    }
+
+    function formatDestination(to, kind) {
+      const raw = (to || "").trim();
+      if (kind !== "tram" && kind !== "bus") return raw;
+      // Drop "Zürich, " (e.g. "Zürich, Albisgütli" -> "Albisgütli")
+      if (/^Zürich,\s*/i.test(raw)) {
+        return raw.replace(/^Zürich,\s*/i, "");
+      }
+      // Drop "Zürich " before a city district (e.g. "Zürich Oerlikon, Bahnhof" -> "Oerlikon, Bahnhof")
+      // while keeping "Zürich HB" and "Zürich Flughafen..." intact
+      if (/^Zürich\s+(?!HB\b|Flughafen\b)[^,]+,/i.test(raw)) {
+        return raw.replace(/^Zürich\s+/i, "");
+      }
+      return raw;
     }
 
     function parseIsoDate(isoString) {
@@ -461,11 +533,11 @@
       if (!state.stationId && !state.stationName) {
         stopNameEl.textContent = "Zurich Timetable";
         document.title = "Zurich Timetable";
-        metaEl.textContent = "Search for a stop below";
+        metaEl.textContent = "Search for a stop above";
         filterInfoEl.textContent = "";
         listEl.innerHTML = "";
         statusEl.className = "status";
-        statusEl.textContent = "Type a stop name in the search bar at the bottom to get started.";
+        statusEl.textContent = "Type a stop name in the search bar at the top to get started.";
         refreshBtn.disabled = true;
         return;
       }
@@ -492,7 +564,7 @@
         lastFetchTime = Date.now();
 
         if (!data.station || !data.station.name) {
-          throw new Error("Stop not found. Try searching below.");
+          throw new Error("Stop not found. Try searching above.");
         }
 
         const resolvedName = data.station.name;
@@ -531,6 +603,8 @@
         listEl.innerHTML = departures
           .map((entry) => {
             const line = formatLine(entry);
+            const badgeStyle = getBadgeStyle(line.kind, line.label);
+            const destination = formatDestination(entry.to, line.kind);
             const stop = entry.stop || {};
             const scheduledIso = stop.departure;
             const liveIso = (stop.prognosis && stop.prognosis.departure) || scheduledIso;
@@ -544,9 +618,9 @@
 
             return `
               <li class="row">
-                <span class="badge ${line.kind}">${escapeHtml(line.label)}</span>
+                <span class="badge ${line.kind}"${badgeStyle ? ` style="${badgeStyle}"` : ""}>${escapeHtml(line.label)}</span>
                 <div class="dest-wrap">
-                  <div class="dest">${escapeHtml(entry.to)}</div>
+                  <div class="dest">${escapeHtml(destination)}</div>
                   <div class="sub">${escapeHtml(subParts.join(" · "))}</div>
                 </div>
                 <div class="time-col">
@@ -567,7 +641,7 @@
       }
     }
 
-    /* --- Bottom Zurich Autocomplete --- */
+    /* --- Top Zurich Autocomplete --- */
 
     function isZurichStop(station) {
       const name = (station.name || "").toLowerCase();
@@ -696,12 +770,10 @@
               combined.push(s);
             }
           };
-          // Prioritize Zurich-biased results that actually match what the user typed
           pushUnique(zhResults, true);
           pushUnique(rawResults, false);
         }
 
-        // Keep Zurich stops at the top while still allowing nearby towns
         combined.sort((a, b) => Number(isZurichStop(b)) - Number(isZurichStop(a)));
         renderAutocomplete(combined.slice(0, 7));
       } catch (err) {
